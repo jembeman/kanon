@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>リハスクエアかのん開国橋 - リハビリオーダーシート</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- メインメニュー画面 (初期画面) -->
+    <section id="menu-screen" class="screen">
+        <div class="login-container">
+            <h1>リハスクエアかのん開国橋</h1>
+            <div class="menu-grid">
+                <button class="btn-main btn-new" onclick="app.showOrderForm(true)">
+                    <span>＋</span><br>新規オーダー作成
+                </button>
+                <button class="btn-main btn-search" onclick="app.requestListAccess()">
+                    <span>🔍</span><br>登録済み利用者検索
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- パスワード入力モーダル (登録済み検索時のみ表示) -->
+    <div id="password-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3>パスワードを入力してください</h3>
+            <input type="password" id="list-pass" placeholder="パスワード">
+            <div class="modal-btns">
+                <button onclick="app.checkListPassword()">確認</button>
+                <button class="btn-cancel" onclick="app.closeModal()">キャンセル</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 利用者一覧画面 (パスワード後) -->
+    <section id="list-screen" class="screen hidden">
+        <header>
+            <button onclick="app.showMenu()">メニューに戻る</button>
+            <h1>利用者検索・一覧</h1>
+        </header>
+        <div class="search-bar">
+            <input type="text" id="search-input" placeholder="氏名で検索..." oninput="app.renderList()">
+        </div>
+        <div id="user-list-container">
+            <!-- 利用者リストがここに表示される -->
+        </div>
+        <div class="global-actions">
+            <button class="btn-csv" onclick="app.exportAllCSV()">全データCSV出力</button>
+        </div>
+    </section>
+
+    <!-- 利用者カルテ画面 (履歴) -->
+    <section id="chart-screen" class="screen hidden">
+        <header>
+            <button onclick="app.showList()">戻る</button>
+            <h1 id="chart-user-name">利用者カルテ</h1>
+        </header>
+        <div id="user-info-summary" class="card"></div>
+        <h3>リハビリオーダー履歴</h3>
+        <div id="history-container"></div>
+        <div class="chart-actions">
+            <button class="btn-new" onclick="app.showOrderForm(true)">新しいオーダーを作成</button>
+        </div>
+    </section>
+
+    <!-- リハビリオーダー入力画面 -->
+    <section id="order-screen" class="screen hidden">
+        <header class="no-print">
+            <button onclick="app.backFromOrder()">キャンセル</button>
+            <h1>リハビリオーダーシート</h1>
+        </header>
+
+        <div class="print-header only-print">
+            <h1>リハスクエアかのん開国橋</h1>
+            <h2>リハビリオーダーシート</h2>
+        </div>
+
+        <form id="order-form">
+            <!-- ①利用者基本情報 -->
+            <fieldset>
+                <legend>① 利用者基本情報</legend>
+                <div class="form-group">
+                    <label>利用者氏名</label>
+                    <input type="text" name="userName" required>
+                </div>
+                <div class="form-group">
+                    <label>介護度</label>
+                    <select name="careLevel">
+                        <option value="要支援1">要支援1</option>
+                        <option value="要支援2">要支援2</option>
+                        <option value="要介護1">要介護1</option>
+                        <option value="要介護2">要介護2</option>
+                        <option value="要介護3">要介護3</option>
+                        <option value="要介護4">要介護4</option>
+                        <option value="要介護5">要介護5</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>担当ケアマネ</label>
+                    <input type="text" name="careManager">
+                </div>
+            </fieldset>
+
+            <!-- ②主疾患と③症状を横に並べるコンテナ (印刷時のみ有効) -->
+            <div class="flex-container">
+                <!-- ②主疾患 -->
+                <fieldset class="flex-item">
+                    <legend>② 主疾患（複数選択可）</legend>
+                    <div class="checkbox-grid">
+                        <label><input type="checkbox" name="disease" value="脳血管疾患"> 脳血管疾患</label>
+                        <label><input type="checkbox" name="disease" value="運動器疾患"> 運動器疾患</label>
+                        <label><input type="checkbox" name="disease" value="神経系疾患"> 神経系疾患</label>
+                        <label><input type="checkbox" name="disease" value="糖尿病"> 糖尿病</label>
+                        <label><input type="checkbox" name="disease" value="高血圧"> 高血圧</label>
+                        <label><input type="checkbox" name="disease" value="便秘症"> 便秘症</label>
+                        <label><input type="checkbox" name="disease" value="呼吸器疾患"> 呼吸器疾患</label>
+                        <label><input type="checkbox" name="disease" value="頻尿・尿漏れ"> 頻尿・尿漏れ</label>
+                        <label><input type="checkbox" name="disease" value="その他"> その他</label>
+                    </div>
+                </fieldset>
+
+                <!-- ③症状 -->
+                <fieldset class="flex-item">
+                    <legend>③ 症状</legend>
+                    <div class="symptom-section">
+                        <h4>麻痺</h4>
+                        <div class="checkbox-grid compact">
+                            <label><input type="checkbox" name="symptom" value="麻痺:右手"> 右手</label>
+                            <label><input type="checkbox" name="symptom" value="麻痺:左手"> 左手</label>
+                            <label><input type="checkbox" name="symptom" value="麻痺:右足"> 右足</label>
+                            <label><input type="checkbox" name="symptom" value="麻痺:左足"> 左足</label>
+                        </div>
+                        <h4>痛み</h4>
+                        <div class="checkbox-grid compact">
+                            <label><input type="checkbox" name="symptom" value="痛み:頚部"> 頚部</label>
+                            <label><input type="checkbox" name="symptom" value="痛み:肩"> 肩</label>
+                            <label><input type="checkbox" name="symptom" value="痛み:肘"> 肘</label>
+                            <label><input type="checkbox" name="symptom" value="痛み:手首"> 手首</label>
+                            <label><input type="checkbox" name="symptom" value="痛み:腰部"> 腰部</label>
+                            <label><input type="checkbox" name="symptom" value="痛み:股関節"> 股関節</label>
+                            <label><input type="checkbox" name="symptom" value="痛み:膝"> 膝</label>
+                            <label><input type="checkbox" name="symptom" value="痛み:足首"> 足首</label>
+                        </div>
+                    </div>
+                </fieldset>
+            </div>
+
+            <!-- ④医師からの運動制限 -->
+            <fieldset>
+                <legend>④ 医師からの運動制限</legend>
+                <div class="radio-group">
+                    <label><input type="radio" name="restriction" value="あり"> あり</label>
+                    <label><input type="radio" name="restriction" value="なし" checked> なし</label>
+                    <label><input type="radio" name="restriction" value="わからない"> わからない</label>
+                </div>
+                <textarea name="restrictionDetail" placeholder="制限内容を入力してください"></textarea>
+            </fieldset>
+
+            <!-- ⑤目標 -->
+            <fieldset>
+                <legend>⑤ 目標</legend>
+                <table class="goal-table">
+                    <thead>
+                        <tr>
+                            <th>チェック</th>
+                            <th>コース</th>
+                            <th>目標</th>
+                            <th>優先順位</th>
+                        </tr>
+                    </thead>
+                    <tbody id="goal-table-body">
+                        <!-- script.js で自動生成 -->
+                    </tbody>
+                </table>
+            </fieldset>
+
+            <!-- ⑥情報共有事項 -->
+            <fieldset>
+                <legend>⑥ 情報共有事項</legend>
+                <textarea name="infoSharing" placeholder="性格、拒否傾向、集団苦手など"></textarea>
+            </fieldset>
+
+            <!-- ⑦職員記入欄 -->
+            <fieldset>
+                <legend>⑦ 職員記入欄</legend>
+                <textarea name="staffComment"></textarea>
+            </fieldset>
+
+            <div class="form-actions no-print">
+                <button type="button" class="btn-save" onclick="app.saveOrder()">保存 / 更新</button>
+                <button type="button" class="btn-print" onclick="window.print()">印刷</button>
+                <button type="button" class="btn-csv" onclick="app.exportSingleCSV()">CSV出力</button>
+                <button type="button" class="btn-print-blank" onclick="app.printBlank()">記入用印刷</button>
+                <button type="button" class="btn-delete" id="delete-btn" onclick="app.deleteOrder()">削除</button>
+            </div>
+        </form>
+    </section>
+
+    <script src="script.js"></script>
+</body>
+</html>
